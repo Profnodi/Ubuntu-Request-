@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""
+Ubuntu Image Fetcher
+A program that embodies Ubuntu principles: community, respect, sharing, and practicality
+Downloads images from URLs and organizes them for the community
+"""
+
+import os
+import requests
+from urllib.parse import urlparse, unquote
+from pathlib import Path
+
+
+def create_directory():
+    """
+    Create the Fetched_Images directory if it doesn't exist.
+    Embodies Ubuntu's principle of preparation and organization.
+    """
+    directory = "Fetched_Images"
+    os.makedirs(directory, exist_ok=True)
+    return directory
+
+
+def extract_filename(url):
+    """
+    Extract filename from URL or generate one if not available.
+    Shows respect for the source by preserving original naming.
+    """
+    parsed_url = urlparse(url)
+    path = unquote(parsed_url.path)
+    filename = os.path.basename(path)
+    
+    # If no filename or extension found, generate one
+    if not filename or '.' not in filename:
+        filename = "image_" + str(hash(url))[-8:] + ".jpg"
+    
+    return filename
+
+
+def download_image(url, directory):
+    """
+    Download image from URL with graceful error handling.
+    Embodies Ubuntu's principles of respect and community connection.
+    """
+    try:
+        print(f"\n🌍 Connecting to the global community...")
+        print(f"Fetching: {url}")
+        
+        # Make the request with a timeout for respect
+        response = requests.get(url, timeout=10, stream=True)
+        
+        # Check for HTTP errors
+        response.raise_for_status()
+        
+        # Verify content type is an image
+        content_type = response.headers.get('content-type', '')
+        if 'image' not in content_type.lower():
+            print(f"⚠️  Warning: The URL may not point to an image (Content-Type: {content_type})")
+            proceed = input("Continue anyway? (y/n): ").strip().lower()
+            if proceed != 'y':
+                print("Download cancelled with respect for your decision.")
+                return False
+        
+        # Extract filename and create full path
+        filename = extract_filename(url)
+        filepath = os.path.join(directory, filename)
+        
+        # Save the image in binary mode
+        print(f"💾 Saving to: {filepath}")
+        with open(filepath, 'wb') as file:
+            for chunk in response.iter_content(chunk_size=8192):
+                file.write(chunk)
+        
+        # Get file size for user feedback
+        file_size = os.path.getsize(filepath)
+        size_kb = file_size / 1024
+        
+        print(f"✅ Success! Image saved ({size_kb:.2f} KB)")
+        print(f"📁 Location: {filepath}")
+        return True
+        
+    except requests.exceptions.ConnectionError:
+        print("❌ Connection Error: Unable to reach the server.")
+        print("   Please check your internet connection and try again.")
+        return False
+        
+    except requests.exceptions.Timeout:
+        print("❌ Timeout Error: The server took too long to respond.")
+        print("   The server might be busy. Please try again later.")
+        return False
+        
+    except requests.exceptions.HTTPError as e:
+        print(f"❌ HTTP Error: {e}")
+        if response.status_code == 404:
+            print("   The image was not found at this URL.")
+        elif response.status_code == 403:
+            print("   Access to this resource is forbidden.")
+        else:
+            print(f"   Server returned status code: {response.status_code}")
+        return False
+        
+    except requests.exceptions.RequestException as e:
+        print(f"❌ Request Error: {e}")
+        print("   Something went wrong with the request.")
+        return False
+        
+    except IOError as e:
+        print(f"❌ File Error: {e}")
+        print("   Unable to save the file to disk.")
+        return False
+        
+    except Exception as e:
+        print(f"❌ Unexpected Error: {e}")
+        print("   An unexpected error occurred. Please try again.")
+        return False
+
+
+def main():
+    """
+    Main function - orchestrates the Ubuntu Image Fetcher.
+    """
+    print("=" * 60)
+    print("🌍 Ubuntu Image Fetcher")
+    print("=" * 60)
+    print("In the spirit of Ubuntu: 'I am because we are'")
+    print("Connecting to the global community to fetch shared resources")
+    print("=" * 60)
+    
+    # Create directory for images
+    directory = create_directory()
+    print(f"\n📁 Directory ready: {directory}/")
+    
+    # Prompt user for URL
+    print("\nPlease enter the URL of an image you'd like to fetch:")
+    url = input("URL: ").strip()
+    
+    # Validate URL
+    if not url:
+        print("❌ No URL provided. Exiting with respect for your time.")
+        return
+    
+    if not url.startswith(('http://', 'https://')):
+        print("⚠️  URL should start with http:// or https://")
+        url = 'https://' + url
+        print(f"Assuming: {url}")
+    
+    # Download the image
+    success = download_image(url, directory)
+    
+    # Final message
+    print("\n" + "=" * 60)
+    if success:
+        print("✨ Thank you for using Ubuntu Image Fetcher!")
+        print("   Your image is ready to be shared with the community.")
+    else:
+        print("🤝 Thank you for trying Ubuntu Image Fetcher!")
+        print("   Remember: Not all connections succeed, and that's okay.")
+    print("=" * 60)
+
+
+if __name__ == "__main__":
+    main()
